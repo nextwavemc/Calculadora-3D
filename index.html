@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de Preço 3D</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Preço 3D">
+<meta name="theme-color" content="#050914">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plano: bancada de oficina. Verde petróleo como acento, números grandes em condensada, cartões planos com linha fina. */
+:root{--bg:#050914;--surface:#0b1324;--ink:#eef4ff;--muted:#8a9bb8;--line:#1a2742;--accent:#00b4f5;--accent2:#0072f6;--accent-ink:#ffffff;--soft:#0f2140;--good:#3ddc97;--bad:#ff6b6b;--warn:#ffb020;--display:"Poppins","Segoe UI",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;color-scheme:dark}
+/* Identidade Next Wave: fundo azul-noite, ondas ciano→azul. Tema escuro único, de propósito. */
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body)}
+body{padding:env(safe-area-inset-top) 0 0 0;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 0}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.logo{display:flex;align-items:center;gap:10px}.logo img{display:block}
+.brand h1{font:700 22px/1 var(--display);margin:0}
+.by{font:600 11px var(--display);letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sync{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:2px;margin-top:8px}
+.tabs button{flex:1;border:0;background:none;color:var(--muted);font:600 14px var(--body);padding:10px 4px;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+main{padding:14px 16px 120px;max-width:720px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.card h2{font:700 17px/1.2 var(--display);letter-spacing:.01em;margin:0 0 10px}
+.card h3{font:600 13px var(--body);color:var(--muted);margin:12px 0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label{font-size:12px;color:var(--muted)}
+input,select,textarea{width:100%;min-width:0;font:500 16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:10px 14px;min-height:44px;font:600 14px var(--body);cursor:pointer}
+.btn.pri{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent;color:var(--accent-ink)}
+.btn.bad{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.sp{justify-content:space-between}
+.piece{border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 10px;background:var(--bg)}
+.piece input,.piece select{background:var(--surface)}
+.big{font:700 32px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg)}
+.ch .t{font:600 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+td:last-child{text-align:right;font-weight:600}
+tr.tot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:700;font-size:16px}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.pill{display:inline-block;font:600 12px var(--body);padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--muted);padding:10px;font:600 14px var(--body);min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:linear-gradient(90deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bar .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.bar .v{font:700 24px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.bar .s{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--accent2);color:#fff;padding:10px 16px;border-radius:99px;font:600 14px var(--body);z-index:9}
+.mut{color:var(--muted);font-size:13px}
+details>summary{cursor:pointer;font:600 14px var(--body);padding:8px 0}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+@media (max-width:380px){.grid3{grid-template-columns:1fr 1fr}.big{font-size:26px}}
+</style>
+<div class="top">
+  <div class="brand"><div class="logo"><img src="icon.png" alt="" width="34" height="33"><div><h1>Preço 3D</h1><span class="by">by NextWave</span></div></div><span class="sync" id="sync" role="status"></span></div>
+  <nav class="tabs" id="tabs" aria-label="Telas"></nav>
+</div>
+<main id="app"></main>
+<div id="barwrap"></div>
+<div id="toastwrap" aria-live="polite"></div>
+<script>
+"use strict";
+/* ---------- dados iniciais (da planilha) ---------- */
+const NIVEIS=[["Básico",10],["Médio",20],["Profissional",30],["Industrial",45]];
+function seed(){
+  const s={v:1,
+    settings:{tarifa:0.95,custoHora:20,horasPadrao:0.1,mkA:1.5,mkV:2,imposto:0,deprec:3.21},
+    printers:[{id:"i1",nome:"Creality Ender 3 S1 Pro",valor:3000,meses:12,hDia:22,dias:25,kw:0.3,desgaste:20,falhas:10}],
+    filaments:[{id:"f1",nome:"PLA Plus (VOOLT3D branco)",pesoKg:1,custo:110}],
+    mkts:[{id:"m0",nome:"Nenhum",fixa:0,pct:0},{id:"m1",nome:"Shopee Standard",fixa:4,pct:16},{id:"m2",nome:"Mercado Livre",fixa:6.25,pct:11.5},{id:"m3",nome:"Infinity Pay crédito 3x",fixa:0,pct:12.49}],
+    products:[],job:null};
+  const P=(nome,g,h,m,fa,fv)=>({nome,pieces:[{nome:"Peça 1",gramas:g,h,m,printerId:"i1",filId:"f1",acab:0}],horasTrab:0.1,custoHora:20,extras:{},mkA:1.5,mkV:2,finalA:fa,finalV:fv,mktId:"m0",modo:"final",imposto:0,qtd:1,desc:0,ajA:0,ajV:0});
+  s.products=[P("Stranger Things",44.3,2,40,30,40),P("Bob Cabeça Oakley",414,32,21,30,40),P("Barco de pesca",289.87,19,59,85.32,115),P("Casco do barco",75.14,8,40,40,50),P("Chaveiro",41.69,3,32,0,0),P("Produto Diego",153.6,11,23,40,50),P("Katana",126.74,7,30,40.16,60)];
+  s.job=newJob(s);return s;
+}
+function newJob(s){return {nome:"",pieces:[newPiece(s,1)],horasTrab:s.settings.horasPadrao,custoHora:s.settings.custoHora,extras:{},mkA:s.settings.mkA,mkV:s.settings.mkV,finalA:0,finalV:0,mktId:"m0",modo:"sugerido",imposto:s.settings.imposto,qtd:1,desc:0,ajA:0,ajV:0}}
+function newPiece(s,n){return {nome:"Peça "+n,gramas:0,h:0,m:0,printerId:(s.printers[0]||{}).id,filId:(s.filaments[0]||{}).id,acab:0}}
+const EXTRAS=[["energia","Energia extra"],["corrente","Corrente/argola"],["resina","Resina"],["embalagem","Embalagem"],["insumos","Insumos"],["frete","Frete"],["dominio","Site/Internet/Mkt"],["tinta","Tinta"],["adicional","Adicional"]];
+
+/* ---------- cálculo (mesma lógica da planilha) ---------- */
+function calc(S,job){
+  const T=S.settings.tarifa,D=S.settings.deprec;
+  let mat=0,en=0,man=0,fal=0,acab=0,ret=0,dep=0,tempo=0,gramas=0;
+  for(const p of job.pieces){
+    const pr=S.printers.find(x=>x.id===p.printerId)||S.printers[0], fi=S.filaments.find(x=>x.id===p.filId)||S.filaments[0];
+    if(!pr||!fi)continue;
+    const h=(+p.h||0)+(+p.m||0)/60, g=+p.gramas||0;
+    const m=fi.pesoKg>0?fi.custo/(fi.pesoKg*1000)*g:0;
+    const hrAno=pr.hDia*pr.dias*12, hrRet=pr.meses*pr.hDia*pr.dias;
+    mat+=m; en+=h*pr.kw*T; man+=hrAno?pr.valor*(pr.desgaste/100)/hrAno*h:0;
+    fal+=m*(pr.falhas/100); acab+=m*((+p.acab||0)/100); ret+=hrRet?pr.valor/hrRet*h:0; dep+=D; tempo+=h; gramas+=g;
+  }
+  const prod=mat+en+man+fal+acab+ret+dep;
+  const hora=(+job.horasTrab||0)*(+job.custoHora||0);
+  const adic=EXTRAS.reduce((a,[k])=>a+(+job.extras[k]||0),0);
+  const custo=prod+hora+adic;
+  const sugA=custo*job.mkA, sugV=custo*job.mkV;
+  const mk=S.mkts.find(x=>x.id===job.mktId)||S.mkts[0]||{fixa:0,pct:0};
+  const imp=(+job.imposto||0)/100, desc=(+job.desc||0)/100, qtd=+job.qtd||1;
+  function canal(base,aj){
+    const preco=base*(1+mk.pct/100)+mk.fixa, taxas=preco-base, cu=custo+taxas, lucro=preco-cu;
+    const liq=lucro-preco*imp, pu=preco*(1-desc), vendas=pu*qtd, custos=(cu+aj)*qtd, marg=vendas-custos, liqSim=marg-vendas*imp;
+    return {base,preco,taxas,cu,lucro,margem:preco?lucro/preco:0,liq,liqPct:preco?liq/preco:0,pu,vendas,custos,marg,liqSim,liqSimPct:vendas?liqSim/vendas:0};
+  }
+  const bA=job.modo==="final"?+job.finalA||0:sugA, bV=job.modo==="final"?+job.finalV||0:sugV;
+  return {mat,en,man,fal,acab,ret,dep,prod,hora,adic,custo,sugA,sugV,tempo,gramas,A:canal(bA,+job.ajA||0),V:canal(bV,+job.ajV||0)};
+}
+
+/* ---------- estado e salvamento ---------- */
+const KEY="preco3d-v1";let S=null,tab="calc",dbRef=null,dbOk=false,saveT=null,mode="off";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl=n=>(isFinite(n)?n:0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const pc=n=>((isFinite(n)?n:0)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+const num=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?x:0};
+function loadLocal(){try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&o.v===1)return o}}catch(e){}return null}
+function setSync(t){const e=$("#sync");if(e)e.textContent=t}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+/* ---------- acesso por caminho ---------- */
+function getP(p){return p.split(".").reduce((o,k)=>o==null?o:o[k],S)}
+function setP(p,v){const ks=p.split(".");const l=ks.pop();const o=ks.reduce((o,k)=>o[k],S);o[l]=v}
+
+/* ---------- telas ---------- */
+const TABS=[["calc","Calcular"],["prod","Produtos"],["cad","Cadastros"],["cfg","Ajustes"]];
+function drawTabs(){$("#tabs").innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" aria-selected="${k===tab}">${t}</button>`).join("")}
+function inp(path,label,opts={}){
+  const v=getP(path);const t=opts.t||"num";
+  return `<div class="f"><label>${esc(label)}</label><input data-b="${path}" data-t="${t}" ${t==="num"?'inputmode="decimal"':''} value="${esc(v??"")}" ${opts.ph?`placeholder="${esc(opts.ph)}"`:""}></div>`;
+}
+function sel(path,label,list){
+  const v=getP(path);
+  return `<div class="f"><label>${esc(label)}</label><select data-b="${path}" data-t="str">${list.map(([id,n])=>`<option value="${esc(id)}" ${id===v?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`;
+}
+function viewCalc(){
+  const j=S.job;
+  const pieces=j.pieces.map((p,i)=>`
+   <div class="piece">
+    <div class="row sp"><strong>Peça ${i+1}</strong>${j.pieces.length>1?`<button class="btn bad" data-act="delpiece" data-i="${i}">Remover</button>`:""}</div>
+    <div class="grid" style="margin-top:8px">
+      ${inp(`job.pieces.${i}.nome`,"Nome da peça",{t:"str"})}
+      ${inp(`job.pieces.${i}.gramas`,"Peso (g)")}
+      ${inp(`job.pieces.${i}.h`,"Tempo: horas")}
+      ${inp(`job.pieces.${i}.m`,"Tempo: minutos")}
+    </div>
+    <div class="grid" style="margin-top:10px">
+      ${sel(`job.pieces.${i}.filId`,"Filamento",S.filaments.map(f=>[f.id,f.nome]))}
+      ${sel(`job.pieces.${i}.printerId`,"Impressora",S.printers.map(f=>[f.id,f.nome]))}
+      ${inp(`job.pieces.${i}.acab`,"Acabamento (% do material)")}
+    </div>
+   </div>`).join("");
+  return `
+  <section class="card"><h2>Trabalho</h2>
+    ${inp("job.nome","Nome do produto ou cliente",{t:"str",ph:"Ex.: Medalhão tatuagem"})}
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-act="saveprod">Salvar em Produtos</button><button class="btn" data-act="newjob">Novo cálculo</button></div>
+    <p class="mut" style="margin:10px 0 0">Peso e tempo aparecem no fatiador (Orca): "Filamento total" e "Tempo total".</p>
+  </section>
+  <section class="card"><h2>Peças</h2>${pieces}<button class="btn" data-act="addpiece">+ Adicionar peça</button></section>
+  <section class="card"><h2>Mão de obra e extras</h2>
+    <div class="grid">${inp("job.horasTrab","Horas trabalhadas (decimal)")}${inp("job.custoHora","Valor da sua hora (R$)")}</div>
+    <details><summary>Custos adicionais (R$)</summary><div class="grid3" style="margin-top:6px">${EXTRAS.map(([k,n])=>inp(`job.extras.${k}`,n)).join("")}</div></details>
+  </section>
+  <section class="card"><h2>Preço</h2>
+    <div class="grid">${inp("job.mkA","Markup atacado (x)")}${inp("job.mkV","Markup varejo (x)")}</div>
+    <h3>Qual preço usar nas contas</h3>
+    <div class="seg" role="group" aria-label="Preço base"><button data-act="modo" data-v="sugerido" aria-pressed="${j.modo==="sugerido"}">Sugerido</button><button data-act="modo" data-v="final" aria-pressed="${j.modo==="final"}">O meu</button></div>
+    <div class="grid" style="margin-top:10px">${inp("job.finalA","Meu preço atacado (R$)")}${inp("job.finalV","Meu preço varejo (R$)")}</div>
+    <div class="grid" style="margin-top:10px">${sel("job.mktId","Onde vai vender",S.mkts.map(m=>[m.id,m.nome]))}${inp("job.imposto","Imposto (% do preço)")}</div>
+  </section>
+  <section class="card"><h2>Resultado</h2><div id="res"></div></section>
+  <section class="card"><h2>Simulador de quantidade</h2>
+    <div class="grid3">${inp("job.qtd","Quantidade")}${inp("job.desc","Desconto (%)")}<div></div></div>
+    <div class="grid" style="margin-top:10px">${inp("job.ajA","Custo extra/unid. atacado (R$)")}${inp("job.ajV","Custo extra/unid. varejo (R$)")}</div>
+    <div id="sim" style="margin-top:12px"></div>
+  </section>
+  <section class="card"><h2>Mandar para o cliente</h2>
+    <div class="row"><button class="btn" data-act="copy" data-v="V">Copiar valor varejo</button><button class="btn" data-act="copy" data-v="A">Copiar valor atacado</button></div>
+    <div id="copybox"></div>
+  </section>`;
+}
+function updateOut(){
+  if(tab!=="calc")return;
+  const r=calc(S,S.job);
+  const rows=[["Material",r.mat],["Energia",r.en],["Manutenção da impressora",r.man],["Falhas",r.fal],["Acabamento",r.acab],["Retorno do investimento",r.ret],["Depreciação",r.dep],["Sua hora",r.hora],["Custos adicionais",r.adic]];
+  const cls=n=>n>=0?"pos":"neg";
+  const tempoTxt=Math.floor(r.tempo)+"h"+String(Math.round((r.tempo%1)*60)).padStart(2,"0");
+  const res=$("#res");
+  if(res)res.innerHTML=`
+   <div class="cols">
+    <div class="ch"><div class="t">Atacado</div><div class="big">${brl(r.A.preco)}</div><div class="mut">sugerido ${brl(r.sugA)}</div></div>
+    <div class="ch"><div class="t">Varejo</div><div class="big">${brl(r.V.preco)}</div><div class="mut">sugerido ${brl(r.sugV)}</div></div>
+   </div>
+   <table style="margin-top:12px"><tbody>
+    ${rows.map(([n,v])=>`<tr><td>${n}</td><td>${brl(v)}</td></tr>`).join("")}
+    <tr class="tot"><td>Custo total</td><td>${brl(r.custo)}</td></tr>
+   </tbody></table>
+   <div class="cols" style="margin-top:12px">
+    ${["A","V"].map(c=>{const x=r[c];return `<div class="ch"><div class="t">${c==="A"?"Atacado":"Varejo"}</div>
+      <table><tbody>
+      <tr><td>Taxas do local</td><td>${brl(x.taxas)}</td></tr>
+      <tr><td>Lucro</td><td class="${cls(x.lucro)}">${brl(x.lucro)}</td></tr>
+      <tr><td>Margem</td><td class="${cls(x.margem)}">${pc(x.margem)}</td></tr>
+      <tr><td>Lucro líquido</td><td class="${cls(x.liq)}">${brl(x.liq)}</td></tr>
+      <tr><td>Líquido %</td><td class="${cls(x.liqPct)}">${pc(x.liqPct)}</td></tr></tbody></table></div>`}).join("")}
+   </div>
+   <p class="mut" style="margin:10px 0 0">${r.gramas.toLocaleString("pt-BR",{maximumFractionDigits:1})} g · ${tempoTxt} de impressão no total</p>`;
+  const sim=$("#sim");
+  if(sim)sim.innerHTML=`<div class="cols">${["A","V"].map(c=>{const x=r[c];return `<div class="ch"><div class="t">${c==="A"?"Atacado":"Varejo"}</div>
+    <table><tbody><tr><td>Preço unitário</td><td>${brl(x.pu)}</td></tr><tr><td>Vendas</td><td>${brl(x.vendas)}</td></tr><tr><td>Custos</td><td>${brl(x.custos)}</td></tr>
+    <tr><td>Margem</td><td class="${cls(x.marg)}">${brl(x.marg)}</td></tr><tr><td>Lucro líquido</td><td class="${cls(x.liqSim)}">${brl(x.liqSim)}</td></tr><tr><td>Líquido %</td><td class="${cls(x.liqSimPct)}">${pc(x.liqSimPct)}</td></tr></tbody></table></div>`}).join("")}</div>`;
+  const bw=$("#barwrap");
+  bw.innerHTML=`<div class="bar"><div class="in">
+    <div><div class="k">Varejo</div><div class="v">${brl(r.V.preco)}</div><div class="s">líquido <span class="${cls(r.V.liq)}">${brl(r.V.liq)}</span></div></div>
+    <div><div class="k">Atacado</div><div class="v">${brl(r.A.preco)}</div><div class="s">líquido <span class="${cls(r.A.liq)}">${brl(r.A.liq)}</span></div></div></div></div>`;
+}
+function viewProd(){
+  const L=S.products.map((p,i)=>{const r=calc(S,p);return `<div class="item"><div style="min-width:0"><strong>${esc(p.nome||"Sem nome")}</strong><div class="mut">custo ${brl(r.custo)} · varejo ${brl(r.V.preco)} · atacado ${brl(r.A.preco)}</div></div>
+    <div class="row"><button class="btn pri" data-act="openprod" data-i="${i}">Abrir</button><button class="btn bad" data-act="delprod" data-i="${i}">${pendingDel===i?"Confirmar":"Excluir"}</button></div></div>`}).join("");
+  return `<section class="card"><h2>Produtos salvos</h2>${L||'<p class="mut">Nenhum produto salvo ainda. Faça um cálculo e toque em "Salvar em Produtos".</p>'}</section>`;
+}
+let pendingDel=-1;
+function viewCad(){
+  const pr=S.printers.map((p,i)=>`<details ${i===0?"open":""} class="piece"><summary>${esc(p.nome||"Impressora")}</summary>
+    <div class="grid">${inp(`printers.${i}.nome`,"Nome",{t:"str"})}${inp(`printers.${i}.valor`,"Valor da máquina (R$)")}${inp(`printers.${i}.meses`,"Tempo de retorno (meses)")}${inp(`printers.${i}.hDia`,"Horas por dia")}${inp(`printers.${i}.dias`,"Dias por mês")}${inp(`printers.${i}.kw`,"Potência (kW)")}
+    ${sel(`printers.${i}.desgaste`,"Nível de desgaste",NIVEIS.map(([n,v])=>[String(v),n+" ("+v+"%)"]))}${inp(`printers.${i}.falhas`,"Falhas (%)")}</div>
+    ${S.printers.length>1?`<button class="btn bad" style="margin-top:10px" data-act="delp" data-i="${i}">Remover impressora</button>`:""}</details>`).join("");
+  const fl=S.filaments.map((p,i)=>`<details ${i===0?"open":""} class="piece"><summary>${esc(p.nome||"Filamento")}</summary>
+    <div class="grid">${inp(`filaments.${i}.nome`,"Nome (marca e cor)",{t:"str"})}${inp(`filaments.${i}.pesoKg`,"Peso do carretel (kg)")}${inp(`filaments.${i}.custo`,"Preço do carretel (R$)")}</div>
+    ${S.filaments.length>1?`<button class="btn bad" style="margin-top:10px" data-act="delf" data-i="${i}">Remover filamento</button>`:""}</details>`).join("");
+  const mk=S.mkts.map((p,i)=>`<details class="piece"><summary>${esc(p.nome||"Local de venda")}</summary>
+    <div class="grid">${inp(`mkts.${i}.nome`,"Nome",{t:"str"})}${inp(`mkts.${i}.fixa`,"Taxa fixa (R$)")}${inp(`mkts.${i}.pct`,"Taxa (%)")}</div>
+    ${i>0?`<button class="btn bad" style="margin-top:10px" data-act="delm" data-i="${i}">Remover</button>`:""}</details>`).join("");
+  return `<section class="card"><h2>Impressoras</h2>${pr}<button class="btn" data-act="addp">+ Impressora</button></section>
+  <section class="card"><h2>Filamentos</h2>${fl}<button class="btn" data-act="addf">+ Filamento</button></section>
+  <section class="card"><h2>Onde você vende</h2>${mk}<button class="btn" data-act="addm">+ Local de venda</button><p class="mut">A taxa em % é somada ao preço e a taxa fixa também, como na planilha.</p></section>`;
+}
+function viewCfg(){
+  return `<section class="card"><h2>Valores padrão</h2>
+   <div class="grid">${inp("settings.tarifa","Tarifa de energia (R$/kWh)")}${inp("settings.custoHora","Valor da sua hora (R$)")}${inp("settings.horasPadrao","Horas trabalhadas padrão")}${inp("settings.deprec","Depreciação por peça (R$)")}${inp("settings.mkA","Markup atacado padrão (x)")}${inp("settings.mkV","Markup varejo padrão (x)")}${inp("settings.imposto","Imposto padrão (%)")}</div>
+   <p class="mut">Valem para cálculos novos. Os produtos já salvos mantêm os próprios valores.</p></section>
+  <section class="card"><h2>Backup</h2><p class="mut">Seus dados ficam só neste aparelho. Faça backup de vez em quando e para passar para outro celular. Copie o texto abaixo e guarde. Para restaurar, cole e toque em Restaurar.</p>
+   <textarea id="bk" rows="5" aria-label="Backup"></textarea>
+   <div class="row" style="margin-top:10px"><button class="btn" data-act="bkmake">Gerar backup</button><button class="btn" data-act="bkrest">Restaurar</button></div></section>`;
+}
+function render(){
+  drawTabs();
+  const a=$("#app");
+  a.innerHTML=tab==="calc"?viewCalc():tab==="prod"?viewProd():tab==="cad"?viewCad():viewCfg();
+  $("#barwrap").innerHTML="";
+  updateOut();
+}
+function toast(t){const w=$("#toastwrap");w.innerHTML=`<div class="toast">${esc(t)}</div>`;setTimeout(()=>{w.innerHTML=""},2200)}
+
+/* ---------- eventos ---------- */
+document.addEventListener("input",e=>{
+  const el=e.target;if(!el.dataset||!el.dataset.b)return;
+  const v=el.dataset.t==="num"?num(el.value):el.value;
+  if(el.dataset.b.startsWith("printers.")&&el.dataset.b.endsWith(".desgaste"))setP(el.dataset.b,num(el.value));
+  else setP(el.dataset.b,v);
+  save();updateOut();
+});
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab],[data-act]");if(!t)return;
+  if(t.dataset.tab){tab=t.dataset.tab;pendingDel=-1;render();window.scrollTo(0,0);return}
+  const a=t.dataset.act,i=+t.dataset.i,j=S.job;
+  if(a==="addpiece"){j.pieces.push(newPiece(S,j.pieces.length+1));save();render()}
+  else if(a==="delpiece"){j.pieces.splice(i,1);save();render()}
+  else if(a==="modo"){j.modo=t.dataset.v;save();render()}
+  else if(a==="newjob"){S.job=newJob(S);save();render();toast("Novo cálculo")}
+  else if(a==="saveprod"){
+    const c=JSON.parse(JSON.stringify(j));if(!c.nome.trim()){toast("Dê um nome ao produto");return}
+    const k=S.products.findIndex(p=>p.nome.trim().toLowerCase()===c.nome.trim().toLowerCase());
+    if(k>=0)S.products[k]=c;else S.products.push(c);save();toast("Produto salvo")}
+  else if(a==="openprod"){S.job=JSON.parse(JSON.stringify(S.products[i]));tab="calc";save();render();window.scrollTo(0,0)}
+  else if(a==="delprod"){if(pendingDel===i){S.products.splice(i,1);pendingDel=-1;save()}else pendingDel=i;render()}
+  else if(a==="addp"){S.printers.push({id:"i"+Date.now(),nome:"Nova impressora",valor:0,meses:12,hDia:8,dias:25,kw:0.3,desgaste:20,falhas:10});save();render()}
+  else if(a==="addf"){S.filaments.push({id:"f"+Date.now(),nome:"Novo filamento",pesoKg:1,custo:0});save();render()}
+  else if(a==="addm"){S.mkts.push({id:"m"+Date.now(),nome:"Novo local",fixa:0,pct:0});save();render()}
+  else if(a==="delp"){const id=S.printers[i].id;S.printers.splice(i,1);fixRefs("printerId",id,S.printers[0].id);save();render()}
+  else if(a==="delf"){const id=S.filaments[i].id;S.filaments.splice(i,1);fixRefs("filId",id,S.filaments[0].id);save();render()}
+  else if(a==="delm"){const id=S.mkts[i].id;S.mkts.splice(i,1);[S.job,...S.products].forEach(p=>{if(p.mktId===id)p.mktId=S.mkts[0].id});save();render()}
+  else if(a==="copy")copyQuote(t.dataset.v);
+  else if(a==="bkmake"){const b=$("#bk");b.value=JSON.stringify(S);b.select()}
+  else if(a==="bkrest"){try{const o=JSON.parse($("#bk").value);if(!o||o.v!==1||!o.job)throw 0;S=o;save();render();toast("Backup restaurado")}catch(x){toast("Texto de backup inválido")}}
+});
+function fixRefs(f,old,nw){[S.job,...S.products].forEach(p=>p.pieces.forEach(x=>{if(x[f]===old)x[f]=nw}))}
+function copyQuote(c){
+  const r=calc(S,S.job),x=r[c],q=+S.job.qtd||1,n=S.job.nome||"Peça impressa em 3D";
+  let t=`${n}\nValor: ${brl(x.pu)}`+(q>1?` cada\nQuantidade: ${q}\nTotal: ${brl(x.vendas)}`:"");
+  const box=$("#copybox");
+  const show=()=>{box.innerHTML=`<textarea rows="4" id="cq" aria-label="Texto do orçamento" style="margin-top:10px">${esc(t)}</textarea>`;const a=$("#cq");a.focus();a.select()};
+  try{navigator.clipboard.writeText(t).then(()=>{toast("Copiado");box.innerHTML=""},show)}catch(e){show()}
+}
+
+/* ---------- início ---------- */
+S=loadLocal()||seed();
+render();
+setSync("Salvo neste aparelho");
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+</script>
+</body>
+</html>
